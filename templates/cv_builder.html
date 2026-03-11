@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}AI CV Builder &mdash; Build Your CV{% endblock %}
+
+{% block content %}
+<div class="builder-layout">
+    <div class="builder-header">
+        <h1>Build Your CV</h1>
+        <p>Fill in the details below. Click <strong>Generate CV</strong> to let AI craft a professional CV for you.</p>
+    </div>
+
+    <div class="builder-body">
+        <div class="form-panel">
+            <form id="cv-form">
+                <div class="form-group">
+                    <label for="full_name">Full Name <span class="required">*</span></label>
+                    <input type="text" id="full_name" name="full_name" placeholder="e.g. Jane Smith" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="job_title">Target Job Title <span class="required">*</span></label>
+                    <input type="text" id="job_title" name="job_title" placeholder="e.g. Software Engineer" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="summary">Professional Summary</label>
+                    <textarea id="summary" name="summary" rows="3"
+                        placeholder="Briefly describe your professional background and key strengths..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="experience">Work Experience</label>
+                    <textarea id="experience" name="experience" rows="5"
+                        placeholder="List your roles, companies, dates and key achievements..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="education">Education</label>
+                    <textarea id="education" name="education" rows="3"
+                        placeholder="Degrees, institutions, graduation years..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="skills">Skills</label>
+                    <textarea id="skills" name="skills" rows="2"
+                        placeholder="Python, Machine Learning, Communication, Project Management..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-large btn-full" id="generate-btn">
+                    <span id="btn-text">✨ Generate CV</span>
+                    <span id="btn-loading" class="hidden">⏳ Generating...</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="preview-panel">
+            <div class="preview-header">
+                <h2>Your CV</h2>
+                <button class="btn btn-outline btn-small" id="copy-btn" style="display:none;">📋 Copy</button>
+            </div>
+            <div id="cv-output" class="cv-output">
+                <div class="cv-placeholder">
+                    <span class="placeholder-icon">📄</span>
+                    <p>Your generated CV will appear here.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('cv-form');
+    const btnText = document.getElementById('btn-text');
+    const btnLoading = document.getElementById('btn-loading');
+    const generateBtn = document.getElementById('generate-btn');
+    const cvOutput = document.getElementById('cv-output');
+    const copyBtn = document.getElementById('copy-btn');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        btnText.classList.add('hidden');
+        btnLoading.classList.remove('hidden');
+        generateBtn.disabled = true;
+        copyBtn.style.display = 'none';
+
+        const payload = {
+            full_name: form.full_name.value,
+            job_title: form.job_title.value,
+            summary: form.summary.value,
+            experience: form.experience.value,
+            education: form.education.value,
+            skills: form.skills.value,
+        };
+
+        try {
+            const response = await fetch('/generate-cv', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await response.json();
+            if (data.error) {
+                cvOutput.innerHTML = `<div class="alert alert-error">${data.error}</div>`;
+            } else {
+                const escaped = data.cv.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                cvOutput.innerHTML = `<pre class="cv-text">${escaped}</pre>`;
+                copyBtn.style.display = 'inline-flex';
+            }
+        } catch (err) {
+            cvOutput.innerHTML = `<div class="alert alert-error">An error occurred. Please try again.</div>`;
+        } finally {
+            btnText.classList.remove('hidden');
+            btnLoading.classList.add('hidden');
+            generateBtn.disabled = false;
+        }
+    });
+
+    copyBtn.addEventListener('click', () => {
+        const text = cvOutput.querySelector('.cv-text');
+        if (text) {
+            navigator.clipboard.writeText(text.innerText).then(() => {
+                copyBtn.textContent = '✅ Copied!';
+                setTimeout(() => { copyBtn.textContent = '📋 Copy'; }, 2000);
+            });
+        }
+    });
+</script>
+{% endblock %}
